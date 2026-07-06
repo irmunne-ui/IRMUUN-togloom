@@ -1,0 +1,6 @@
+{
+  "name": "Typeracer",
+  "description": "A real-time multiplayer Typeracer game supporting English and Japanese languages, real-time racetracks with Socket.io, custom emoji selection, global leaderboards, and black/white theme switching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
