@@ -18,6 +18,11 @@ export const SOLO_SENTENCES = {
       "Success is not final, failure is not fatal: it is the supreme courage to continue that truly counts in the end. Those who dare to fail miserably can achieve greatly, pushing the boundaries of human achievement and unlocking new horizons of scientific, artistic, and technological innovation that will inspire generations to come.",
       "In three words I can summarize absolutely everything I have ever learned about life: it goes on, despite all challenges, heartbreak, and setbacks! We must learn to adapt to the changing seasons of our lives, embrace the beautiful moments of joy, and find deep meaning even in the times of great sorrow and difficulty.",
       "To achieve great things, two things are needed: a grand, ambitious plan, and not quite enough time to complete it. This healthy pressure forces our minds to work with extreme focus, burning away all distractions and giving us the ultimate creative spark required to turn our wildest dreams into reality."
+    ],
+    impossible: [
+      "In 2026, the advanced AI system, Antigravity v3.5-Flash (running on port #3000), processed 98.7% of complex API requests in <0.015s; but can humans type: @User_ID: 'Gemini-Coder-101' at ~120+ WPM with 100% precision?",
+      "Warning: Code compilation failed on line #42: const config = { max_retries: 5, api_keys: [\"sk-9843-A\", \"auth_token_77\"], rate_limit: 1500 /* req/min */ }; if (config.max_retries >= 3 && !!auth) { connect(); } else { throw new Error(\"Access Denied!\"); }",
+      "The ultimate typing test! [QWERTY/DVORAK] - Speed: 150+ WPM, Errors = 0, Time: 2:30. Let's practice combinations like: `!@#$%^&*()_+` and `~[]{};:',.<>/?` while maintaining correct finger posture: 100% of the time."
     ]
   },
   ja: {
@@ -49,6 +54,16 @@ export const SOLO_SENTENCES = {
       {
         text: "失敗を恐れずに新しい挑戦へ勇気を持って踏み出しましょう。明日は明日の風が吹き、過去の過ちに囚われる必要はありません。今ここにある自分の無限の可能性を信じて、より高みを目指して羽ばたき、新しい未来を自分の手で切り拓くのです。",
         romaji: "shippai wo osorezu ni atarashii chousen he yuuki wo motte fumidashimashou. ashita wa ashita no kaze ga fuki, kako no ayamachi ni torawareru hitsuyou wa arimasen. ima koko ni aru jibun no mugen no kanoushei wo shinjite, yori takami wo mezashite habataki, atarashii mirai wo jibun no te de kiritohaku nodesu."
+      }
+    ],
+    impossible: [
+      {
+        text: "エラー検出：2026年7月5日 19:41に発生。「code: #500, error_id: 'DB-99'」が検知されました。ユーザー名: @guest-user_1, 接続元IP: 192.168.1.100, ポート: 3000。本当に接続を遮断しますか？ [y/N]",
+        romaji: "era- kenshutsu: 2026nen 7gatsu 5ka 19:41 ni hassei. \"code: #500, error_id: 'DB-99'\" ga kenchi saremashita. yu-za-mei: @guest-user_1, setsubokumoto IP: 192.168.1.100, po-to: 3000. hontou ni setsuzoku wo shadan shimasu ka? [y/N]"
+      },
+      {
+        text: "関数宣言: const computeStats = (wpm, err) => { const acc = Math.max(0, 100 * (1 - err / (wpm * 5))); return { score: acc.toFixed(1) + '%', status: acc >= 98.5 ? 'PRO' : 'STUDENT' }; }; console.log(computeStats(120, 2));",
+        romaji: "kansuu sengen: const computeStats = (wpm, err) => { const acc = Math.max(0, 100 * (1 - err / (wpm * 5))); return { score: acc.toFixed(1) + '%', status: acc >= 98.5 ? 'PRO' : 'STUDENT' }; }; console.log(computeStats(120, 2));"
       }
     ]
   }

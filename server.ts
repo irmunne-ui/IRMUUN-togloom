@@ -37,6 +37,11 @@ const SENTENCES = {
       { text: "Live as if you were to die tomorrow. Learn as if you were to live forever; knowledge is our greatest strength." },
       { text: "Do not go where the path may lead, go instead where there is no path and leave a trail, for others to follow." },
       { text: "To achieve great things, two things are needed: a plan, and not quite enough time; remember this well." }
+    ],
+    impossible: [
+      { text: "In 2026, the advanced AI system, Antigravity v3.5-Flash (running on port #3000), processed 98.7% of complex API requests in <0.015s; but can humans type: @User_ID: 'Gemini-Coder-101' at ~120+ WPM with 100% precision?" },
+      { text: "Warning: Code compilation failed on line #42: const config = { max_retries: 5, api_keys: [\"sk-9843-A\", \"auth_token_77\"], rate_limit: 1500 /* req/min */ }; if (config.max_retries >= 3 && !!auth) { connect(); } else { throw new Error(\"Access Denied!\"); }" },
+      { text: "The ultimate typing test! [QWERTY/DVORAK] - Speed: 150+ WPM, Errors = 0, Time: 2:30. Let's practice combinations like: `!@#$%^&*()_+` and `~[]{};:',.<>/?` while maintaining correct finger posture: 100% of the time." }
     ]
   },
   ja: {
@@ -60,12 +65,22 @@ const SENTENCES = {
       { text: "一期一会、この瞬間を大切に。二度と来ない時を楽しもう。", romaji: "ichigoichie, kono shunkan wo taisetsu ni. nido to konai toki wo tanoshimou." },
       { text: "今日も一日頑張りましょう。努力は必ず報われるはずです！", romaji: "kyou mo ichinichi gambarimashou. doryoku wa kanarazu mukuwareru hazu desu!" },
       { text: "明日は明日の風が吹く。失敗を恐れずに、新しい挑戦へ進み出せ。", romaji: "ashita wa ashita no kaze ga fuku. shippai wo osorezu ni, atarashii chousen he susumidase." }
+    ],
+    impossible: [
+      {
+        text: "エラー検出：2026年7月5日 19:41に発生。「code: #500, error_id: 'DB-99'」が検知されました。ユーザー名: @guest-user_1, 接続元IP: 192.168.1.100, ポート: 3000。本当に接続を遮断しますか？ [y/N]",
+        romaji: "era- kenshutsu: 2026nen 7gatsu 5ka 19:41 ni hassei. \"code: #500, error_id: 'DB-99'\" ga kenchi saremashita. yu-za-mei: @guest-user_1, setsubokumoto IP: 192.168.1.100, po-to: 3000. hontou ni setsuzoku wo shadan shimasu ka? [y/N]"
+      },
+      {
+        text: "関数宣言: const computeStats = (wpm, err) => { const acc = Math.max(0, 100 * (1 - err / (wpm * 5))); return { score: acc.toFixed(1) + '%', status: acc >= 98.5 ? 'PRO' : 'STUDENT' }; }; console.log(computeStats(120, 2));",
+        romaji: "kansuu sengen: const computeStats = (wpm, err) => { const acc = Math.max(0, 100 * (1 - err / (wpm * 5))); return { score: acc.toFixed(1) + '%', status: acc >= 98.5 ? 'PRO' : 'STUDENT' }; }; console.log(computeStats(120, 2));"
+      }
     ]
   }
 };
 
 // Helper to get a random sentence
-function getRandomSentence(lang: 'en' | 'ja', difficulty: 'easy' | 'medium' | 'hard' = 'medium'): { text: string; romaji?: string } {
+function getRandomSentence(lang: 'en' | 'ja', difficulty: 'easy' | 'medium' | 'hard' | 'impossible' = 'medium'): { text: string; romaji?: string } {
   const diffs = SENTENCES[lang] || SENTENCES['en'];
   const list = diffs[difficulty] || diffs['medium'];
   const item = list[Math.floor(Math.random() * list.length)];

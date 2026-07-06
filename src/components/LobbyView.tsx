@@ -11,7 +11,7 @@ interface LobbyViewProps {
   setNickname: (val: string) => void;
   selectedEmoji: string;
   setSelectedEmoji: (val: string) => void;
-  onCreateLobby: (name: string, language: 'en' | 'ja', difficulty: 'easy' | 'medium' | 'hard') => void;
+  onCreateLobby: (name: string, language: 'en' | 'ja', difficulty: 'easy' | 'medium' | 'hard' | 'impossible') => void;
   onJoinLobby: (lobbyId: string) => void;
   onLeaveLobby: () => void;
   onToggleReady: (isReady: boolean) => void;
@@ -42,7 +42,7 @@ export default function LobbyView({
   // Local state for lobby creation modal / form
   const [lobbyName, setLobbyName] = useState('');
   const [lobbyLang, setLobbyLang] = useState<'en' | 'ja'>('en');
-  const [lobbyDifficulty, setLobbyDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+  const [lobbyDifficulty, setLobbyDifficulty] = useState<'easy' | 'medium' | 'hard' | 'impossible'>('medium');
   const [joinCode, setJoinCode] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -224,8 +224,8 @@ export default function LobbyView({
                 <label className={`block text-xs font-semibold uppercase tracking-wider mb-2 font-mono ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>
                   Өгүүлбэрийн түвшин (Difficulty Level)
                 </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['easy', 'medium', 'hard'] as const).map((diff) => (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(['easy', 'medium', 'hard', 'impossible'] as const).map((diff) => (
                     <button
                       key={diff}
                       type="button"
@@ -238,7 +238,7 @@ export default function LobbyView({
                             : 'border-zinc-200 bg-zinc-50 text-zinc-600'
                       }`}
                     >
-                      {diff === 'easy' ? 'Easy' : diff === 'medium' ? 'Normal' : 'Hard'}
+                      {diff === 'easy' ? 'Easy' : diff === 'medium' ? 'Normal' : diff === 'hard' ? 'Hard' : '💥 Impossible'}
                     </button>
                   ))}
                 </div>

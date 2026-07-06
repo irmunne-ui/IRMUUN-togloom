@@ -17,7 +17,7 @@ export interface Lobby {
   id: string;
   name: string;
   language: 'en' | 'ja';
-  difficulty?: 'easy' | 'medium' | 'hard';
+  difficulty?: 'easy' | 'medium' | 'hard' | 'impossible';
   players: Player[];
   status: 'waiting' | 'countdown' | 'playing' | 'finished';
   countdown: number;
@@ -60,4 +60,14 @@ export interface UserProfile {
   stats: UserStats;
   achievements: UserAchievement[];
 }
+
+export interface DailyMission {
+  id: string;
+  type: 'games_count' | 'wpm_threshold' | 'accuracy_threshold' | 'zero_errors' | 'lang_en' | 'lang_ja' | 'diff_hard' | 'diff_medium' | 'diff_impossible';
+  description: string;
+  target: number;
+  current: number;
+  completed: boolean;
+}
+
 

@@ -3,7 +3,7 @@ import { io, Socket } from 'socket.io-client';
 import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Users2, User, Sparkles, AlertCircle, RefreshCw, Languages, Medal, ArrowLeft } from 'lucide-react';
 
-import { Player, Lobby, LeaderboardEntry, UserProfile } from './types';
+import { Player, Lobby, LeaderboardEntry, UserProfile, DailyMission } from './types';
 import { EMOJIS, SOLO_SENTENCES } from './data';
 import ThemeToggle from './components/ThemeToggle';
 import Racetrack from './components/Racetrack';
@@ -11,6 +11,63 @@ import Leaderboard from './components/Leaderboard';
 import GameBoard from './components/GameBoard';
 import LobbyView from './components/LobbyView';
 import UserProfileView from './components/UserProfileView';
+import DailyMissions from './components/DailyMissions';
+
+const MISSIONS_POOL: Omit<DailyMission, 'current' | 'completed'>[] = [
+  { id: 'm_games_3', type: 'games_count', description: 'Ганцаарчилсан эсвэл Олон тоглогчтой 3 тоглоом дуусгах (Finish 3 games)', target: 3 },
+  { id: 'm_wpm_60', type: 'wpm_threshold', description: '60-аас дээш WPM хурдтай бичих (Type over 60 WPM)', target: 60 },
+  { id: 'm_wpm_80', type: 'wpm_threshold', description: '80-аас дээш WPM хурдтай бичих (Type over 80 WPM)', target: 80 },
+  { id: 'm_wpm_100', type: 'wpm_threshold', description: '100-аас дээш WPM хурдтай бичих (Type over 100 WPM)', target: 100 },
+  { id: 'm_acc_95', type: 'accuracy_threshold', description: '95%-иас дээш нарийвчлалтай бичих (Achieve 95% accuracy)', target: 95 },
+  { id: 'm_acc_98', type: 'accuracy_threshold', description: '98%-иас дээш нарийвчлалтай бичих (Achieve 98% accuracy)', target: 98 },
+  { id: 'm_zero_err', type: 'zero_errors', description: 'Алдаагүй цэвэр бичих (Play a game with 0 errors)', target: 1 },
+  { id: 'm_lang_en', type: 'lang_en', description: 'Англи хэл дээр 1 тоглоом дуусгах (Type in English)', target: 1 },
+  { id: 'm_lang_ja', type: 'lang_ja', description: 'Япон хэл дээр 1 тоглоом num (Type in Japanese)', target: 1 },
+  { id: 'm_diff_hard', type: 'diff_hard', description: 'Хэцүү (Hard) түвшний 1 тоглоом дуусгах (Complete a Hard game)', target: 1 },
+  { id: 'm_diff_impossible', type: 'diff_impossible', description: '💥 Impossible түвшний 1 тоглоом дуусгах (Complete an Impossible game)', target: 1 },
+];
+
+const getLocalDateString = () => {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getOrGenerateDailyMissions = (): DailyMission[] => {
+  const dateKey = getLocalDateString();
+  const stored = localStorage.getItem(`daily_missions_${dateKey}`);
+  if (stored) {
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      console.error('Error parsing stored daily missions:', e);
+    }
+  }
+
+  // Generate 3 random ones from pool
+  const shuffled = [...MISSIONS_POOL].sort(() => 0.5 - Math.random());
+  const selected = shuffled.slice(0, 3).map(m => ({
+    ...m,
+    current: 0,
+    completed: false
+  })) as DailyMission[];
+
+  localStorage.setItem(`daily_missions_${dateKey}`, JSON.stringify(selected));
+
+  // Clean up older keys if possible (keep it tidy)
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('daily_missions_') && key !== `daily_missions_${dateKey}`) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch (e) {}
+
+  return selected;
+};
 
 export default function App() {
   // Theme & Identity States
@@ -70,7 +127,7 @@ export default function App() {
 
   // Solo Practice Game States
   const [soloLang, setSoloLang] = useState<'en' | 'ja'>('en');
-  const [soloDifficulty, setSoloDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+  const [soloDifficulty, setSoloDifficulty] = useState<'easy' | 'medium' | 'hard' | 'impossible'>('medium');
   const [soloStatus, setSoloStatus] = useState<'waiting' | 'countdown' | 'playing' | 'finished'>('waiting');
   const [soloCountdown, setSoloCountdown] = useState(5);
   const [soloSentence, setSoloSentence] = useState('');
@@ -91,6 +148,92 @@ export default function App() {
   const soloCountdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const soloCpuIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const soloStartTimeRef = useRef<number | null>(null);
+
+  const [dailyMissions, setDailyMissions] = useState<DailyMission[]>(() => {
+    return getOrGenerateDailyMissions();
+  });
+
+  // Check periodically if date has changed to refresh missions
+  useEffect(() => {
+    const checkDateChange = () => {
+      const dateKey = getLocalDateString();
+      const stored = localStorage.getItem(`daily_missions_${dateKey}`);
+      if (!stored) {
+        // Day changed! Regenerate missions
+        setDailyMissions(getOrGenerateDailyMissions());
+      }
+    };
+    
+    const interval = setInterval(checkDateChange, 30000); // check every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
+
+  const updateDailyMissions = (wpm: number, errors: number, accuracy: number, lang: 'en' | 'ja', difficulty: string) => {
+    setDailyMissions(prevMissions => {
+      let updated = false;
+      const newMissions = prevMissions.map(mission => {
+        if (mission.completed) return mission;
+
+        let newCurrent = mission.current;
+        if (mission.type === 'games_count') {
+          newCurrent = Math.min(mission.target, mission.current + 1);
+        } else if (mission.type === 'wpm_threshold') {
+          if (wpm >= mission.target) {
+            newCurrent = Math.max(mission.current, Math.round(wpm));
+          }
+        } else if (mission.type === 'accuracy_threshold') {
+          if (accuracy >= mission.target) {
+            newCurrent = Math.max(mission.current, Math.round(accuracy));
+          }
+        } else if (mission.type === 'zero_errors') {
+          if (errors === 0) {
+            newCurrent = 1;
+          }
+        } else if (mission.type === 'lang_en') {
+          if (lang === 'en') {
+            newCurrent = 1;
+          }
+        } else if (mission.type === 'lang_ja') {
+          if (lang === 'ja') {
+            newCurrent = 1;
+          }
+        } else if (mission.type === 'diff_hard') {
+          if (difficulty === 'hard') {
+            newCurrent = 1;
+          }
+        } else if (mission.type === 'diff_medium') {
+          if (difficulty === 'medium') {
+            newCurrent = 1;
+          }
+        } else if (mission.type === 'diff_impossible') {
+          if (difficulty === 'impossible') {
+            newCurrent = 1;
+          }
+        }
+
+        const completed = newCurrent >= mission.target;
+        if (completed && !mission.completed) {
+          updated = true;
+          // Trigger toast
+          setTimeout(() => {
+            showToast(`🏆 Даалгавар биелэгдлээ: ${mission.description}`, 'success');
+          }, 100);
+        }
+
+        if (newCurrent !== mission.current || completed !== mission.completed) {
+          return { ...mission, current: newCurrent, completed };
+        }
+        return mission;
+      });
+
+      if (updated || JSON.stringify(newMissions) !== JSON.stringify(prevMissions)) {
+        const dateKey = getLocalDateString();
+        localStorage.setItem(`daily_missions_${dateKey}`, JSON.stringify(newMissions));
+        return newMissions;
+      }
+      return prevMissions;
+    });
+  };
 
   // Initialize socket connection & fetch initial leaderboard
   useEffect(() => {
@@ -155,7 +298,7 @@ export default function App() {
   // ---------------------------------------------------------------------------
   // MULTIPLAYER ACTIONS (Socket triggers)
   // ---------------------------------------------------------------------------
-  const handleCreateLobby = (lobbyName: string, language: 'en' | 'ja', difficulty: 'easy' | 'medium' | 'hard') => {
+  const handleCreateLobby = (lobbyName: string, language: 'en' | 'ja', difficulty: 'easy' | 'medium' | 'hard' | 'impossible') => {
     if (!socket || !socketConnected) {
       showToast('Сервертэй холбогдож чадсангүй. Түр хүлээнэ үү.', 'error');
       return;
@@ -209,6 +352,9 @@ export default function App() {
   };
 
   const handleMultiplayerFinish = (wpm: number, errors: number, accuracy: number, correctWordsCount: number) => {
+    // Update daily missions progress
+    updateDailyMissions(wpm, errors, accuracy, activeLobby?.language || 'en', activeLobby?.difficulty || 'medium');
+
     if (!socket || !activeLobby) return;
     socket.emit('game:finish', {
       lobbyId: activeLobby.id,
@@ -313,6 +459,9 @@ export default function App() {
   };
 
   const handleSoloFinish = (wpm: number, errors: number, accuracy: number, correctWordsCount: number) => {
+    // Update daily missions progress
+    updateDailyMissions(wpm, errors, accuracy, soloLang, soloDifficulty);
+
     setSoloStatus('finished');
 
     // Determine place - without CPU, player is always 1st
@@ -578,12 +727,12 @@ export default function App() {
                     </div>
 
                     {/* Choose Sentence Difficulty */}
-                    <div>
+                    <div className="md:col-span-1">
                       <label className={`block text-xs font-semibold uppercase tracking-wider mb-2 font-mono ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>
                         Өгүүлбэрийн түвшин (Difficulty)
                       </label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {(['easy', 'medium', 'hard'] as const).map((diff) => (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4 gap-2">
+                        {(['easy', 'medium', 'hard', 'impossible'] as const).map((diff) => (
                           <button
                             key={diff}
                             type="button"
@@ -596,7 +745,7 @@ export default function App() {
                                   : 'border-zinc-200 bg-zinc-50 text-zinc-600'
                             }`}
                           >
-                            {diff === 'easy' ? 'Easy' : diff === 'medium' ? 'Normal' : 'Hard'}
+                            {diff === 'easy' ? 'Easy' : diff === 'medium' ? 'Normal' : diff === 'hard' ? 'Hard' : '💥 Impossible'}
                           </button>
                         ))}
                       </div>
@@ -642,6 +791,11 @@ export default function App() {
                 </div>
               )}
 
+              {/* Daily Missions Component */}
+              {soloStatus === 'waiting' && (
+                <DailyMissions missions={dailyMissions} theme={theme} />
+              )}
+
               {/* Live Track & Gameboard for Solo play */}
               {soloStatus !== 'waiting' && (
                 <div className="space-y-6">
@@ -675,6 +829,7 @@ export default function App() {
                     sentence={soloSentence}
                     romaji={soloRomaji}
                     language={soloLang}
+                    difficulty={soloDifficulty}
                     status={soloStatus}
                     countdown={soloCountdown}
                     onProgressUpdate={handleSoloProgressUpdate}
@@ -727,6 +882,7 @@ export default function App() {
                     sentence={activeLobby.sentence}
                     romaji={activeLobby.romaji}
                     language={activeLobby.language}
+                    difficulty={activeLobby.difficulty}
                     status={activeLobby.status}
                     countdown={activeLobby.countdown}
                     onProgressUpdate={handleMultiplayerProgressUpdate}

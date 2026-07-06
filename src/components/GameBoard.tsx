@@ -6,6 +6,7 @@ interface GameBoardProps {
   sentence: string;
   romaji?: string;
   language: 'en' | 'ja';
+  difficulty?: 'easy' | 'medium' | 'hard' | 'impossible';
   status: 'waiting' | 'countdown' | 'playing' | 'finished';
   countdown: number;
   onProgressUpdate: (progress: number, wpm: number, errors: number, correctWordsCount: number) => void;
@@ -160,6 +161,7 @@ export default function GameBoard({
   sentence,
   romaji,
   language,
+  difficulty = 'medium',
   status,
   countdown,
   onProgressUpdate,
@@ -170,6 +172,7 @@ export default function GameBoard({
   myPlace
 }: GameBoardProps) {
   const isDark = theme === 'dark';
+  const timeLimit = difficulty === 'impossible' ? 150 : 300;
   
   // Decide which string the user actually types.
   // In Japanese mode, if romaji transcription is available, players type in Romaji
@@ -254,20 +257,20 @@ export default function GameBoard({
     prevStatusRef.current = status;
   }, [status, countdown]);
 
-  // Live timer for WPM calculation and 5-minute limit (300 seconds)
+  // Live timer for WPM calculation and dynamic time limit
   useEffect(() => {
     if (status === 'playing' && startTime !== null && !isCompleted) {
       timerRef.current = setInterval(() => {
         const elapsed = (Date.now() - startTime) / 1000;
         
-        // Auto-finish at 5 minutes (300 seconds)
-        if (elapsed >= 300) {
+        // Auto-finish when time limit is reached
+        if (elapsed >= timeLimit) {
           clearInterval(timerRef.current!);
           setIsCompleted(true);
-          setElapsedTime(300);
+          setElapsedTime(timeLimit);
           
           const correctChars = getCorrectCharsCount();
-          const finalWpm = calculateWpm(correctChars, 300);
+          const finalWpm = calculateWpm(correctChars, timeLimit);
           const totalWords = sentence.split(/\s+/).filter(w => w.length > 0).length;
           const totalKeysPressed = targetText.length + errorsCount;
           const finalAccuracy = totalKeysPressed > 0 
@@ -305,7 +308,7 @@ export default function GameBoard({
         clearInterval(timerRef.current);
       }
     };
-  }, [status, startTime, isCompleted, errorsCount, inputValue, sentence, targetText]);
+  }, [status, startTime, isCompleted, errorsCount, inputValue, sentence, targetText, timeLimit]);
 
   // Helper: Count correct characters from start of input
   const getCorrectCharsCount = () => {
@@ -414,6 +417,7 @@ export default function GameBoard({
     return targetText.split('').map((char, index) => {
       let charClass = '';
       let isCurrent = index === inputValue.length;
+      const isTyped = firstErrorIndex !== -1 ? (index < firstErrorIndex) : (index < inputValue.length);
 
       if (firstErrorIndex !== -1) {
         // There is a typo
@@ -441,14 +445,38 @@ export default function GameBoard({
       }
 
       return (
-        <span
+        <motion.span
           key={index}
-          className={`${fontClass} text-lg md:text-xl transition-colors duration-75 relative ${charClass} ${
-            isCurrent ? 'border-b-2 border-red-700 animate-pulse' : ''
+          className={`${fontClass} text-lg md:text-xl transition-colors duration-75 relative inline-block ${charClass} ${
+            isCurrent ? 'border-b-2 border-red-700' : ''
           }`}
+          animate={isTyped ? {
+            scale: [1, 1.25, 1],
+            y: [0, -3, 0],
+          } : isCurrent ? {
+            scale: 1,
+            y: 0,
+            borderBottomColor: ['rgba(185,28,28,0.2)', 'rgba(185,28,28,1)', 'rgba(185,28,28,0.2)']
+          } : {
+            scale: 1,
+            y: 0
+          }}
+          transition={isTyped ? {
+            duration: 0.18,
+            times: [0, 0.4, 1],
+            ease: "easeOut"
+          } : isCurrent ? {
+            borderBottomColor: {
+              repeat: Infinity,
+              duration: 1.2,
+              ease: "easeInOut"
+            }
+          } : {
+            duration: 0.1
+          }}
         >
-          {char}
-        </span>
+          {char === ' ' ? '\u00A0' : char}
+        </motion.span>
       );
     });
   };
@@ -706,11 +734,11 @@ export default function GameBoard({
                 <div className={`bg-zinc-950/50 border rounded-2xl p-4 text-center transition-all ${isDark ? 'border-zinc-800/80' : 'border-zinc-200 shadow-sm'}`}>
                   <p className={`text-[10px] font-bold uppercase tracking-widest mb-1 ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>TIMER REMAINING</p>
                   <p className={`text-2xl font-black flex items-center justify-center space-x-1 ${
-                    (300 - elapsedTime) < 30 ? 'text-rose-500 animate-pulse' : isDark ? 'text-zinc-100' : 'text-zinc-900'
+                    (timeLimit - elapsedTime) < 30 ? 'text-rose-500 animate-pulse' : isDark ? 'text-zinc-100' : 'text-zinc-900'
                   }`}>
                     <Clock className="w-4 h-4 mr-1 text-red-500 shrink-0" />
                     <span>{(() => {
-                      const rem = Math.max(0, 300 - elapsedTime);
+                      const rem = Math.max(0, timeLimit - elapsedTime);
                       const min = Math.floor(rem / 60);
                       const sec = Math.floor(rem % 60);
                       return `${min}:${sec < 10 ? '0' : ''}${sec}`;
@@ -748,6 +776,53 @@ export default function GameBoard({
                   </span>
                 </div>
               )}
+            </div>
+
+            {/* Sentence Container (finished display) */}
+            <div
+              id="typing-text-container-finished"
+              className={`p-6 rounded-2xl border leading-relaxed break-words mb-6 select-none ${
+                isDark ? 'bg-zinc-950 border-zinc-800' : 'bg-zinc-50 border-zinc-200'
+              }`}
+            >
+              <div className="flex flex-wrap gap-x-0.5 gap-y-2">
+                {renderSentenceChars()}
+              </div>
+            </div>
+
+            {/* Speedometer indicator / Graph */}
+            <div className={`p-4 mb-6 rounded-2xl border flex flex-col md:flex-row md:items-center md:justify-between gap-4 transition-all ${
+              isDark ? 'bg-zinc-950/40 border-zinc-800/60' : 'bg-zinc-50 border-zinc-200 shadow-sm'
+            }`}>
+              <div className="flex items-center space-x-3">
+                <span className="text-2xl animate-pulse">
+                  {currentWpm > 80 ? '🔥' : currentWpm > 55 ? '⚡' : currentWpm > 30 ? '🚗' : '🚲'}
+                </span>
+                <div>
+                  <div className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
+                    {currentWpm > 80 ? 'СУПЕР ХУРДАН (SUPERSONIC JET)' : currentWpm > 55 ? 'УРАЛДААНЫ ХУРД (FORMULA RACER)' : currentWpm > 30 ? 'ДУНДАЖ ХУРД (CRUISING SPEED)' : 'ЭХЛЭГЧ ХУРД (PACING CAR)'}
+                  </div>
+                  <div className="text-[10px] text-zinc-500 font-mono">
+                    Сонгосон тээврийн хэрэгслийн бодит хурдны үзүүлэлт
+                  </div>
+                </div>
+              </div>
+              <div className="flex-1 max-w-xs space-y-1.5">
+                <div className="flex justify-between items-center text-[10px] font-mono text-zinc-500">
+                  <span>0 WPM</span>
+                  <span className="font-bold text-red-500">{currentWpm} WPM</span>
+                  <span>120 WPM</span>
+                </div>
+                <div className={`h-2.5 rounded-full overflow-hidden ${isDark ? 'bg-zinc-950' : 'bg-zinc-200'}`}>
+                  <motion.div
+                    className={`h-full rounded-full ${
+                      currentWpm > 80 ? 'bg-gradient-to-r from-red-500 to-rose-400' : currentWpm > 55 ? 'bg-gradient-to-r from-amber-500 to-yellow-400' : 'bg-gradient-to-r from-red-800 to-red-600'
+                    }`}
+                    animate={{ width: `${Math.min(100, (currentWpm / 120) * 100)}%` }}
+                    transition={{ type: 'spring', stiffness: 60, damping: 12 }}
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Main stats display */}
